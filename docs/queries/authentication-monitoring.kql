@@ -1,0 +1,42 @@
+// Run each section separately in the Log Analytics workspace linked to
+// Application Insights. AppRequests.DurationMs is in milliseconds.
+
+// Auth request volume, HTTP failures, and p95 latency by endpoint and hour.
+// Use the path without the query string because OAuth callbacks carry codes.
+AppRequests
+| where TimeGenerated >= ago(24h)
+| extend path = tostring(parse_url(Url).Path)
+| where path startswith "/api/auth/"
+| summarize
+    requests = sum(ItemCount),
+    failures = sumif(ItemCount, Success == false),
+    p95_ms = percentilew(DurationMs, ItemCount, 95)
+    by hour = bin(TimeGenerated, 1h), path
+| order by hour desc, failures desc
+
+// Failure counts by HTTP status and endpoint.
+AppRequests
+| where TimeGenerated >= ago(24h)
+| extend path = tostring(parse_url(Url).Path)
+| where path startswith "/api/auth/" and Success == false
+| summarize failures = sum(ItemCount) by path, ResultCode
+| order by failures desc
+
+// Pair recent auth requests with their structured logs using the trace ID.
+let authRequests =
+    AppRequests
+    | where TimeGenerated >= ago(1h)
+    | extend path = tostring(parse_url(Url).Path)
+    | where path startswith "/api/auth/"
+    | top 20 by TimeGenerated desc
+    | project TimeGenerated, OperationId, path, ResultCode, DurationMs;
+authRequests
+| join kind=leftouter (
+    AppTraces
+    | where TimeGenerated >= ago(1h)
+    | where Message == "Auth request completed"
+    | where tostring(Properties.route) == "/api/auth/*"
+    | project OperationId, loggedAt = TimeGenerated, Message
+) on OperationId
+| project TimeGenerated, OperationId, path, ResultCode, DurationMs, loggedAt, Message
+| order by TimeGenerated desc

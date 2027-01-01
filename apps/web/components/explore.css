@@ -1,0 +1,55 @@
+/* Explore study spots (ExploreVenues.tsx). Tokens, buttons, cards and the dark
+   page come from orbit/so-app.css. */
+.so-explore__head { margin-bottom: 24px; }
+.so-explore h1 { font: 400 clamp(30px, 4vw, 40px)/1.05 var(--font-display); letter-spacing: -0.03em; }
+.so-explore__head p { margin-top: 8px; color: var(--muted); }
+.so-app .so-hint { margin-top: 12px; color: var(--muted); font-size: 13px; }
+.so-app .so-summary { color: var(--muted); }
+.so-card__note { font: 400 13px var(--font-mono); color: var(--muted); }
+.so-field { display: block; color: var(--muted); font-size: 13px; }
+
+/* the search */
+.so-explore__fields { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; }
+.so-explore__where { flex: 2 1 300px; min-width: 0; }
+.so-explore__q { flex: 1.3 1 200px; min-width: 0; }
+.so-explore__radius { flex: 0.8 1 150px; min-width: 0; }
+.so-explore__go { height: 48px; }
+.so-explore__loc { display: flex; align-items: center; gap: 10px; height: 48px; margin-top: 6px; padding: 0 6px 0 14px; border: 1px solid var(--line-2); border-radius: 12px; background: var(--bg); }
+.so-explore__loc:focus-within { border-color: var(--accent); }
+/* the box shows focus with its lime border, so the input inside needs no second ring */
+.so-explore__loc input:focus-visible { outline: none; }
+.so-explore__loc svg { flex: none; stroke: var(--muted); }
+.so-explore__loc input { flex: 1; min-width: 0; border: 0; background: none; color: var(--ink); font: 400 15px var(--font-text); outline: none; }
+.so-explore__loc input::placeholder, .so-explore .so-input::placeholder { color: var(--muted); }
+.so-explore__loc .so-btn { height: 36px; }
+.so-pills { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 16px; }
+.so-pills button:not(.so-btn) { height: 34px; padding: 0 14px; border: 0; border-radius: 999px; background: var(--raise); color: var(--muted); font: 500 13px var(--font-text); cursor: pointer; transition: background-color 150ms ease, color 150ms ease; }
+.so-pills button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
+
+/* results */
+.so-explore__results { margin-top: 28px; }
+.so-explore__empty { padding: 40px 24px; color: var(--muted); text-align: center; }
+.so-explore__empty h3 { margin-bottom: 8px; font: 500 17px var(--font-text); }
+.so-explore__empty .so-btn { margin-top: 16px; }
+.so-explore__grid { display: grid; gap: 20px; align-items: start; }
+@media (min-width: 1024px) {
+  .so-explore__grid { grid-template-columns: minmax(300px, 0.8fr) minmax(0, 1.2fr); }
+  .so-explore__radar { position: sticky; top: 24px; }
+}
+.so-explore__grid > * { min-width: 0; }
+.so-explore__radar { padding: 16px; }
+.so-explore__cards { display: grid; gap: 12px; }
+@media (min-width: 640px) { .so-explore__cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+.so-venue { display: flex; flex-direction: column; gap: 12px; height: 100%; padding: 16px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); transition: border-color 150ms ease, transform 200ms var(--ease-out); }
+@media (hover: hover) and (pointer: fine) { .so-venue:hover { border-color: var(--line-2); transform: translateY(-2px); } }
+.so-venue__top { display: flex; align-items: start; gap: 12px; }
+.so-venue__num { display: grid; flex: none; place-items: center; width: 30px; height: 30px; border-radius: 50%; font: 500 13px var(--font-mono); }
+.so-venue__text { flex: 1; min-width: 0; }
+.so-venue h3 { font: 500 15px/1.3 var(--font-text); }
+.so-venue__text small { display: block; margin-top: 3px; color: var(--muted); font-size: 13px; }
+.so-venue__text small + small { font-size: 12px; }
+.so-venue__icon { display: grid; flex: none; place-items: center; width: 36px; height: 36px; border-radius: 10px; background: var(--raise); color: var(--accent); }
+.so-venue__tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.so-venue__foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-top: auto; padding-top: 12px; border-top: 1px solid var(--line); }
+@media (prefers-reduced-motion: reduce) { .so-venue:hover { transform: none; } }

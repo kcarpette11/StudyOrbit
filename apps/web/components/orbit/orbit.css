@@ -1,0 +1,31 @@
+/* StudyOrbit "Orbit" theme helpers. Paste this into your global stylesheet
+   (app/globals.css), below the Tailwind import. Plain CSS, so it works with
+   Tailwind v3 and v4. */
+
+.font-display {
+  font-family: var(--font-display, "Space Grotesk"), ui-sans-serif, system-ui, sans-serif;
+}
+
+@keyframes orbit-spin { to { transform: rotate(360deg); } }
+@keyframes orbit-spin-reverse { to { transform: rotate(-360deg); } }
+@keyframes orbit-pulse { 0%, 100% { opacity: 0.3; } 50% { opacity: 1; } }
+
+/* Put these on an SVG <g>, and give the <g> an inline
+   style={{ transformOrigin: "CXpx CYpx" }} so it spins around its centre. */
+.orbit-spin { animation: orbit-spin 60s linear infinite; }
+.orbit-spin-fast { animation: orbit-spin 18s linear infinite; }
+.orbit-spin-reverse { animation: orbit-spin-reverse 36s linear infinite; }
+.orbit-pulse { animation: orbit-pulse 3s ease-in-out infinite; }
+
+.orbit-lift { transition: transform 0.2s ease, box-shadow 0.2s ease; }
+.orbit-lift:hover { transform: translateY(-2px); box-shadow: 0 12px 32px rgba(15, 13, 46, 0.1); }
+
+/* Sign-in page: moving planets normally, still ones for "reduce motion". */
+.orbit-still { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .orbit-spin, .orbit-spin-fast, .orbit-spin-reverse, .orbit-pulse { animation: none; }
+  .orbit-motion { display: none; }
+  .orbit-still { display: inline; }
+  .orbit-lift, .orbit-lift:hover { transition: none; transform: none; }
+}

@@ -1,0 +1,76 @@
+/* My itineraries (ItinerariesWorkspace.tsx). Tokens, buttons, cards and the
+   dark page come from orbit/so-app.css. */
+.so-trips__head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 20px 24px; margin-bottom: 24px; }
+.so-trips h1 { font: 400 clamp(30px, 4vw, 40px)/1.05 var(--font-display); letter-spacing: -0.03em; }
+.so-trips .so-trips__stats { margin-top: 8px; font: 400 13px var(--font-mono); color: var(--muted); }
+.so-trips__grid { display: grid; gap: 20px; align-items: start; }
+@media (min-width: 1280px) { .so-trips__grid { grid-template-columns: minmax(320px, 0.8fr) minmax(0, 1.2fr); } }
+/* grid children default to min-width: auto, so a long single-line venue list
+   would widen its column into the next one; let them shrink and truncate instead */
+.so-trips__grid > *, .so-trip { min-width: 0; }
+.so-card__note { font: 400 13px var(--font-mono); color: var(--muted); }
+.so-app .so-hint { margin-top: 12px; color: var(--muted); font-size: 13px; }
+.so-app .so-summary { margin-top: 4px; color: var(--muted); }
+
+/* search and filters */
+.so-search { display: flex; align-items: center; gap: 10px; height: 44px; margin-top: 14px; padding: 0 14px; border: 1px solid var(--line-2); border-radius: 12px; background: var(--bg); }
+.so-search:focus-within { border-color: var(--accent); }
+.so-search svg { flex: none; stroke: var(--muted); }
+.so-search input { flex: 1; min-width: 0; border: 0; background: none; color: var(--ink); font: 400 14px var(--font-text); outline: none; }
+.so-search input::placeholder { color: var(--muted); }
+.so-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+.so-pills button { height: 34px; padding: 0 14px; border: 0; border-radius: 999px; background: var(--raise); color: var(--muted); font: 500 13px var(--font-text); cursor: pointer; transition: background-color 150ms ease, color 150ms ease; }
+.so-pills button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
+.so-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-top: 12px; color: var(--muted); font-size: 13px; }
+.so-filters label { display: flex; align-items: center; gap: 6px; }
+.so-select { height: 36px; padding: 0 10px; border: 1px solid var(--line-2); border-radius: 10px; background: var(--bg); color: var(--ink); font: 500 13px var(--font-text); }
+
+/* the list of days */
+.so-trip-list { display: grid; gap: 6px; margin-top: 14px; }
+.so-trip { display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px; border: 1px solid transparent; border-radius: 14px; background: none; color: var(--ink); text-align: left; font: inherit; cursor: pointer; transition: background-color 150ms ease, border-color 150ms ease; }
+@media (hover: hover) and (pointer: fine) { .so-trip:hover { background: var(--raise); } }
+.so-trip[aria-pressed="true"] { border-color: var(--accent); background: var(--bg); }
+.so-trip__date { display: grid; flex: none; place-items: center; width: 48px; height: 52px; border-radius: 12px; background: var(--raise); font: 500 18px/1 var(--font-display); }
+.so-trip__date small { font: 500 10px var(--font-mono); text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+.so-trip[aria-pressed="true"] .so-trip__date, .so-trip[aria-pressed="true"] .so-trip__date small { background: var(--accent); color: var(--accent-ink); }
+.so-trip__text { flex: 1; min-width: 0; }
+.so-trip__top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.so-trip__top b { font-size: 14px; font-weight: 500; }
+.so-trip__text > small { display: block; margin-top: 2px; color: var(--muted); font-size: 13px; }
+.so-trip__text > small + small { overflow: hidden; font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+
+.so-trips__empty { padding: 32px 16px; color: var(--muted); font-size: 14px; text-align: center; }
+.so-trips__empty h2, .so-trips__empty h3 { margin-bottom: 6px; font: 500 16px var(--font-text); }
+.so-trips__empty .so-btn { margin-top: 14px; }
+.so-trips__empty--box { margin-top: 14px; border: 1px dashed var(--line-2); border-radius: 16px; }
+
+/* the selected day */
+.so-detail__head { display: flex; flex-wrap: wrap; align-items: start; justify-content: space-between; gap: 12px; }
+.so-detail__title { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.so-detail h2 { font: 400 clamp(24px, 2.6vw, 30px)/1.1 var(--font-display); letter-spacing: -0.02em; }
+.so-icon-btn { display: grid; place-items: center; width: 40px; height: 40px; border: 1px solid var(--line-2); border-radius: 12px; background: none; color: var(--ink); cursor: pointer; transition: transform 160ms var(--ease-out); }
+.so-icon-btn:active { transform: scale(0.95); }
+.so-icon-btn:disabled { cursor: wait; opacity: 0.5; }
+.so-icon-btn--danger { border-color: rgba(249, 112, 102, 0.5); color: var(--danger); }
+
+.so-timeline { display: grid; gap: 8px; margin: 14px 0 0; padding: 0; list-style: none; }
+.so-timeline li { display: flex; align-items: start; gap: 14px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--bg); }
+.so-timeline time { flex: none; width: 72px; padding-top: 9px; font: 400 13px var(--font-mono); }
+.so-item-icon { display: grid; flex: none; place-items: center; width: 36px; height: 36px; border-radius: 10px; background: var(--raise); color: var(--muted); }
+.so-item-icon--study { color: var(--accent); }
+.so-item-icon--meal { color: var(--ink); }
+.so-timeline__text { flex: 1; min-width: 0; }
+.so-timeline__top { display: flex; flex-wrap: wrap; align-items: start; justify-content: space-between; gap: 8px; }
+.so-timeline__top b { display: block; font-weight: 500; }
+.so-timeline__venue { display: block; color: var(--accent); font-size: 13px; }
+.so-timeline__text > small { display: block; margin-top: 2px; color: var(--muted); font-size: 12px; }
+.so-app .so-timeline__notes { margin-top: 6px; color: var(--muted); font-size: 13px; }
+.so-timeline .so-link { display: inline-block; margin-top: 6px; }
+
+/* printing the selected day: dark ink on white paper */
+@media print {
+  body * { visibility: hidden; }
+  #itinerary-print-view, #itinerary-print-view * { visibility: visible; color: #000 !important; background: transparent !important; border-color: #ccc !important; }
+  #itinerary-print-view { position: absolute; inset: 0; width: 100%; padding: 24px; }
+  .so-print-hide { display: none !important; }
+}

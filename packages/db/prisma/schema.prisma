@@ -1,0 +1,184 @@
+// StudyOrbit data model. A user owns their preferences, study requests, and the
+// itineraries generated from them. Venues are shared reference data with an
+// optional study profile. Start small — hours, nearby-pairs, transit legs, and
+// export logs come in later migrations. Account, Session and VerificationToken
+// are the Auth.js Prisma adapter's tables: their shapes and snake_case fields
+// are the adapter's contract, not ours to rename.
+
+generator client {
+  provider        = "prisma-client-js"
+  engineType      = "library"
+  previewFeatures = ["driverAdapters"]
+  output          = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String    @id @default(cuid())
+  email         String    @unique
+  emailVerified DateTime?
+  name          String?   // OAuth providers may not return one; POST /api/me still requires it
+  image         String?   // avatar URL from the OAuth provider
+  homeAddress   String?
+  homeLat       Float?
+  homeLng       Float?
+  timezone      String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  accounts    Account[]
+  sessions    Session[]
+  preference  UserPreference?
+  requests    StudyRequest[]
+  itineraries Itinerary[]
+}
+
+// An OAuth link: one row per (provider, provider-side account) signed in as a user.
+model Account {
+  userId            String
+  user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String?
+  access_token      String?
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String?
+  session_state     String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  @@id([provider, providerAccountId])
+}
+
+// A database session; the cookie carries sessionToken.
+model Session {
+  sessionToken String   @unique
+  userId       String
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expires      DateTime
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+// One-time sign-in tokens (email/magic-link providers). Not tied to a user row.
+model VerificationToken {
+  identifier String
+  token      String
+  expires    DateTime
+
+  @@id([identifier, token])
+}
+
+model UserPreference {
+  id             String   @id @default(cuid())
+  userId         String   @unique
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  maxCommuteMin  Int?     // commute limit to a study spot
+  maxFoodWalkMin Int      @default(10)
+  transitMode    String   @default("walk") // walk | transit | bike | drive
+  needsWifi      Boolean  @default(false)
+  needsOutlets   Boolean  @default(false)
+  maxNoiseLevel  String?  // silent | quiet | moderate | loud
+  dietaryTags    String?  // comma-separated, e.g. "vegetarian,halal"
+  bufferMin      Int      @default(0) // padding added to every transit leg
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+}
+
+model Venue {
+  id              String    @id @default(cuid())
+  externalPlaceId String    @unique // e.g. Google Places ID
+  name            String
+  venueType       String    // library | cafe | restaurant | coffee_shop | study_room
+  address         String?
+  lat             Float
+  lng             Float
+  isStudySpot     Boolean   @default(false)
+  isFoodSpot      Boolean   @default(false)
+  priceLevel      String?
+  lastSyncedAt    DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  studyProfile    VenueStudyProfile?
+  itineraryItems  ItineraryItem[]
+
+  @@index([isStudySpot])
+  @@index([isFoodSpot])
+}
+
+model VenueStudyProfile {
+  venueId       String   @id // PK = FK: one profile per venue
+  venue         Venue    @relation(fields: [venueId], references: [id], onDelete: Cascade)
+  hasWifi       Boolean  @default(false)
+  hasOutlets    Boolean  @default(false)
+  noiseLevel    String?  // silent | quiet | moderate | loud
+  seatingType   String?  // tables | carrels | couches
+  allowsLaptops Boolean  @default(true)
+  avgRating     Int?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+model StudyRequest {
+  id              String     @id @default(cuid())
+  userId          String
+  user            User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  planDate        DateTime   @db.Date
+  windowStart     DateTime   @db.Time
+  windowEnd       DateTime   @db.Time
+  desiredStudyMin Int
+  originLat       Float?
+  originLng       Float?
+  wantsMeal       Boolean    @default(false)
+  mealType        String?    // coffee | lunch | dinner
+  createdAt       DateTime   @default(now())
+  updatedAt       DateTime   @updatedAt
+
+  itinerary       Itinerary?
+
+  @@index([userId, planDate])
+}
+
+model Itinerary {
+  id              String          @id @default(cuid())
+  requestId       String          @unique
+  request         StudyRequest    @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  userId          String
+  user            User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  planDate        DateTime        @db.Date
+  totalStudyMin   Int             @default(0)
+  totalTransitMin Int             @default(0)
+  status          String          @default("draft") // draft | confirmed | exported
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+
+  items           ItineraryItem[]
+
+  @@index([userId, planDate])
+}
+
+model ItineraryItem {
+  id          String     @id @default(cuid())
+  itineraryId String
+  itinerary   Itinerary  @relation(fields: [itineraryId], references: [id], onDelete: Cascade)
+  venueId     String?    // null for pure transit / buffer items
+  venue       Venue?     @relation(fields: [venueId], references: [id], onDelete: SetNull)
+  sequence    Int
+  itemType    String     // study | meal | transit | buffer
+  startTime   DateTime?
+  endTime     DateTime?
+  matchScore  Float?     // ranking score for study spots
+  notes       String?
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  @@index([itineraryId, sequence])
+}

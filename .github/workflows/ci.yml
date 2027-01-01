@@ -1,0 +1,79 @@
+# CI — runs on every pull request. The green check (or red X) on your PR
+# comes from here. You'll learn how this file works in Week 10; you'll live
+# with what it does from Week 1.
+
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Generate Prisma client
+        run: pnpm prisma:generate
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Test
+        run: pnpm test
+
+      - name: Integration tests
+        run: pnpm test:integration
+
+      - name: Build
+        run: pnpm build
+  # Builds the same image deploy.yml ships and boots it against a throwaway
+  # Postgres, so standalone-output or runtime-dependency breakage fails the PR
+  # instead of the deploy.
+  docker:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build image
+        run: docker build -t studyorbit-web:ci .
+
+      - name: Smoke test container
+        run: |
+          docker run -d --name web --network host \
+            -e DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:5432/postgres \
+            studyorbit-web:ci
+          for i in $(seq 1 30); do
+            if curl -sf http://127.0.0.1:3000/api/health | grep -q '"db":"ok"'; then
+              echo "Container healthy"; exit 0
+            fi
+            if [ "$(docker inspect -f '{{.State.Running}}' web)" != "true" ]; then
+              echo "Container exited"; break
+            fi
+            echo "waiting ($i)"; sleep 2
+          done
+          echo "Smoke test failed"; docker logs web; exit 1

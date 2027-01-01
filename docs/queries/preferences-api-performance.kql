@@ -1,0 +1,122 @@
+// /api/preferences — activity and response times.
+// Run each section in the Application Insights resource → Logs (classic tables).
+// This is NOT the linked Log Analytics workspace; that uses AppRequests,
+// AppDependencies, and DurationMs (see docs/queries/itinerary-performance.kql).
+// Tables here: requests, dependencies, traces, exceptions.
+// Next.js leaves url empty on request telemetry, so requests are matched by name.
+// In classic Application Insights, duration is a timespan; convert it to ms.
+// Spec: docs/specs/observability.md
+
+// ---------------------------------------------------------------------------
+// 1. Overview — volume, latency percentiles, and failure rate per method.
+// ---------------------------------------------------------------------------
+let window = 24h;
+requests
+| where timestamp > ago(window)
+| where name endswith " /api/preferences/route"
+| extend method = tostring(split(name, " ")[0]), duration_ms = duration / 1ms
+| summarize
+    requests      = count(),
+    server_errors = countif(toint(resultCode) >= 500),
+    client_errors = countif(toint(resultCode) between (400 .. 499)),
+    p50_ms        = round(percentile(duration_ms, 50), 1),
+    p95_ms        = round(percentile(duration_ms, 95), 1),
+    p99_ms        = round(percentile(duration_ms, 99), 1),
+    max_ms        = round(max(duration_ms), 1)
+    by method
+| extend failure_rate_pct = round(100.0 * server_errors / requests, 2)
+| order by requests desc
+
+// ---------------------------------------------------------------------------
+// 2. Trend — requests and p95 latency in 5-minute buckets (renders a chart).
+// ---------------------------------------------------------------------------
+requests
+| where timestamp > ago(24h)
+| where name endswith " /api/preferences/route"
+| extend duration_ms = duration / 1ms
+| summarize requests = count(), p95_ms = percentile(duration_ms, 95), server_errors = countif(toint(resultCode) >= 500)
+    by bin(timestamp, 5m)
+| order by timestamp asc
+| render timechart
+
+// ---------------------------------------------------------------------------
+// 3. Status codes — what the endpoint is answering (200 / 400 / 401 / 404 / 500).
+// ---------------------------------------------------------------------------
+requests
+| where timestamp > ago(24h)
+| where name endswith " /api/preferences/route"
+| summarize count() by resultCode, name
+| order by count_ desc
+
+// ---------------------------------------------------------------------------
+// 4. Where the time goes — slowest requests, with DB time vs. everything else.
+//    Joins each request to its Prisma query spans by operation_Id.
+// ---------------------------------------------------------------------------
+let prefRequests =
+    requests
+    | where timestamp > ago(24h)
+    | where name endswith " /api/preferences/route"
+    | project operation_Id, timestamp, name, resultCode, request_ms = duration / 1ms;
+let dbCalls =
+    dependencies
+    | where timestamp > ago(24h)
+    | where name == "prisma:engine:db_query"
+    | summarize db_calls = count(), db_ms = sum(duration / 1ms), queries = make_set(data, 5) by operation_Id;
+prefRequests
+| join kind=leftouter dbCalls on operation_Id
+| extend db_ms = coalesce(db_ms, 0.0), app_ms = request_ms - coalesce(db_ms, 0.0)
+| project timestamp, name, resultCode,
+          request_ms = round(request_ms, 1), db_ms = round(db_ms, 1), app_ms = round(app_ms, 1),
+          db_calls, queries, operation_Id
+| top 20 by request_ms desc
+
+// ---------------------------------------------------------------------------
+// 5. Query hot spots — every distinct SQL statement behind the endpoint.
+// ---------------------------------------------------------------------------
+requests
+| where timestamp > ago(24h)
+| where name endswith " /api/preferences/route"
+| project operation_Id
+| join kind=inner (
+    dependencies
+    | where timestamp > ago(24h)
+    | where name == "prisma:engine:db_query"
+    | extend duration_ms = duration / 1ms
+  ) on operation_Id
+| summarize calls = count(), avg_ms = round(avg(duration_ms), 1), p95_ms = round(percentile(duration_ms, 95), 1),
+            failures = countif(success == false)
+    by query = data
+| order by p95_ms desc
+
+// ---------------------------------------------------------------------------
+// 6. Failures — failed requests with the error log line and any exception.
+// ---------------------------------------------------------------------------
+requests
+| where timestamp > ago(24h)
+| where name endswith " /api/preferences/route" and success == false
+| extend duration_ms = duration / 1ms
+| project timestamp, name, resultCode, duration_ms, operation_Id
+| join kind=leftouter (
+    traces
+    | where severityLevel >= 3   // pino error → Error
+    | summarize error_log = take_any(message) by operation_Id
+  ) on operation_Id
+| join kind=leftouter (
+    dependencies
+    | where success == false
+    | summarize failed_dependency = take_any(strcat(type, ": ", target, " → ", resultCode)) by operation_Id
+  ) on operation_Id
+| project timestamp, name, resultCode, duration_ms, error_log, failed_dependency, operation_Id
+| order by timestamp desc
+
+// ---------------------------------------------------------------------------
+// 7. Trace walkthrough — one request end to end: HTTP → SQL → log line.
+//    Paste an operation_Id from query 4 or 6.
+// ---------------------------------------------------------------------------
+let opId = "PASTE_OPERATION_ID_HERE";
+union
+    (requests     | where operation_Id == opId | project timestamp, kind = "request",    name, detail = name,    duration_ms = duration / 1ms, success = tostring(success)),
+    (dependencies | where operation_Id == opId | project timestamp, kind = "dependency", name, detail = data,    duration_ms = duration / 1ms, success = tostring(success)),
+    (traces       | where operation_Id == opId | project timestamp, kind = "log",        name = tostring(severityLevel), detail = message, duration_ms = real(null), success = ""),
+    (exceptions   | where operation_Id == opId | project timestamp, kind = "exception",  name = type, detail = outerMessage, duration_ms = real(null), success = "false")
+| order by timestamp asc

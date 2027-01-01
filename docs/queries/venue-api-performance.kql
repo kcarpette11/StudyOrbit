@@ -1,0 +1,15 @@
+// Explore spots request volume, upstream failures, client errors, and p95 latency.
+// Run in the Log Analytics workspace linked to Application Insights.
+// AppRequests.DurationMs is in milliseconds.
+// upstream_failures are 502, 503, and 504. client_errors are HTTP 4xx.
+AppRequests
+| where TimeGenerated >= ago(24h)
+| extend path = tostring(parse_url(Url).Path)
+| where path == "/api/venues/discover"
+| summarize
+    requests = sum(ItemCount),
+    upstream_failures = sumif(ItemCount, ResultCode in ("502", "503", "504")),
+    client_errors = sumif(ItemCount, ResultCode startswith "4"),
+    p95_ms = percentilew(DurationMs, ItemCount, 95)
+    by path
+    

@@ -1,0 +1,69 @@
+// Run each section separately in the Log Analytics workspace linked to
+// Application Insights. AppRequests.DurationMs and AppDependencies.DurationMs
+// are in milliseconds.
+// Next.js names the request span after the route file and leaves Url empty,
+// so requests are matched by Name. Each SQL statement is one
+// prisma:engine:db_query span; the nested js:query:sql span is the same work.
+
+// Itinerary request volume, failures, and p95 latency by method and hour.
+AppRequests
+| where TimeGenerated >= ago(24h)
+| where Name endswith " /api/itineraries/route"
+| summarize
+    requests = sum(ItemCount),
+    server_failures = sumif(ItemCount, toint(ResultCode) >= 500),
+    client_errors = sumif(ItemCount, toint(ResultCode) between (400 .. 499)),
+    p95_ms = percentilew(DurationMs, ItemCount, 95)
+    by hour = bin(TimeGenerated, 1h), Name
+| order by hour desc
+
+// Database time per itinerary request: how many queries ran, how long they
+// took, and what share of the request they used.
+AppRequests
+| where TimeGenerated >= ago(24h)
+| where Name endswith " /api/itineraries/route"
+| project OperationId, TimeGenerated, Name, ResultCode, requestMs = DurationMs
+| join kind=leftouter (
+    AppDependencies
+    | where TimeGenerated >= ago(24h)
+    | where Name == "prisma:engine:db_query"
+    | summarize
+        query_count = sum(ItemCount),
+        dbMs = sum(DurationMs),
+        failedQueries = sumif(ItemCount, Success == false)
+        by OperationId
+) on OperationId
+| extend dbShare = round(100.0 * coalesce(dbMs, 0.0) / requestMs, 1)
+| project TimeGenerated, OperationId, Name, ResultCode, requestMs, query_count, dbMs, dbShare, failedQueries
+| order by TimeGenerated desc
+
+// Slowest SQL statements run during itinerary requests.
+AppDependencies
+| where TimeGenerated >= ago(24h)
+| where Name == "prisma:engine:db_query"
+| where OperationId in (
+    (AppRequests
+    | where TimeGenerated >= ago(24h)
+    | where Name endswith " /api/itineraries/route"
+    | project OperationId))
+| summarize
+    calls = sum(ItemCount),
+    failures = sumif(ItemCount, Success == false),
+    p95_ms = percentilew(DurationMs, ItemCount, 95)
+    by statement = substring(Data, 0, 120)
+| order by p95_ms desc
+
+// Pair recent itinerary requests with their structured logs using the trace ID.
+AppRequests
+| where TimeGenerated >= ago(1h)
+| where Name endswith " /api/itineraries/route"
+| top 20 by TimeGenerated desc
+| project TimeGenerated, OperationId, Name, ResultCode, DurationMs
+| join kind=leftouter (
+    AppTraces
+    | where TimeGenerated >= ago(1h)
+    | where Message == "Itinerary request completed"
+    | project OperationId, loggedAt = TimeGenerated, SeverityLevel, Message
+) on OperationId
+| project TimeGenerated, OperationId, Name, ResultCode, DurationMs, loggedAt, SeverityLevel, Message
+| order by TimeGenerated desc

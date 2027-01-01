@@ -1,0 +1,80 @@
+/* Sign-in page on the taste-skill kit (public/assets, loaded by the signed-out
+   layout). Palette soot-pale-lime and type funnel, as start.mjs printed them;
+   html[data-type] so this block outranks the kit's own :root defaults. */
+html[data-type="software"] {
+  --p-bg: #0f0f0f; --p-surface: #1a1a1a; --p-ink: #ffffff; --p-muted: #8f8f8f;
+  --p-accent: #dafa9c; --p-accent-ink: #0f0f0f; --p-action: #dafa9c; --p-action-ink: #0f0f0f;
+  --p-inv-bg: #ffffff; --p-inv-surface: #ececec; --p-inv-ink: #0f0f0f; --p-inv-muted: #5f5f5f;
+  --p-inv-accent: #0f0f0f; --p-inv-accent-ink: #ffffff; --p-inv-action: #0f0f0f; --p-inv-action-ink: #ffffff;
+  --font-display: "Funnel Display", system-ui, sans-serif;
+  --font-text: "Funnel Sans", system-ui, sans-serif;
+  --font-mono: "DM Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --display-weight: 400;
+  --display-tracking: -0.03em;
+  --display-tracking-xl: -0.04em;
+  --ly-scale: 0.98;
+  background: var(--bg);
+}
+/* globals.css sets the app's cream body; the kit's body wins here */
+html[data-type="software"] body { background: var(--bg); color: var(--ink); font: 400 var(--t-body)/1.55 var(--font-text); }
+
+/* the hero: the window frame on the page's surface, the proof line under the button */
+html[data-type] .hero--centred .hero__window { background: var(--surface); border-radius: var(--r-lg) var(--r-lg) 0 0; }
+/* text people read stays in the ink (7:1); the kit's centred lead is grey */
+html[data-type] .hero--centred .hero__lead { color: var(--ink); }
+.hero--centred .hero__proof { margin-top: 0; color: var(--ink); font-size: var(--t-small); max-width: 46ch; }
+.hero__c .so-error { margin: 0; padding: 8px 12px; border: 1px solid #f97066; border-radius: var(--r-sm); color: #fecdca; font-size: var(--t-small); }
+.btn .gh { width: 20px; height: 20px; flex: none; }
+
+/* the orbit layer behind the words (OrbitLayer.tsx) */
+.hero--centred { position: relative; }
+.hero--centred > .wrap { position: relative; z-index: 1; }
+.so-orbits { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
+.so-ring { fill: none; stroke: #303030; stroke-width: 1.5; }
+.so-ring--dash { stroke-dasharray: 3 9; }
+.so-tag { fill: #141414; stroke: #333333; }
+.so-orbits text { font: 500 12px var(--font-text); fill: #ffffff; }
+.so-still { display: none; }
+/* the pause button: just the icon, no disc behind it */
+.so-pause {
+  position: absolute; z-index: 2; top: 0; right: 0;
+  display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 8px;
+  background: none; color: var(--muted); cursor: pointer; transition: color 150ms ease;
+}
+@media (hover: hover) and (pointer: fine) { .so-pause:hover { color: var(--ink); } }
+.so-pause svg { width: 14px; height: 14px; fill: currentColor; }
+.so-pause:focus-visible { outline: 2px solid var(--action); outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) { .so-moving, .so-pause { display: none; } .so-still { display: inline; } }
+/* under 1024 there is no room beside the centred words */
+@media (max-width: 1023px) { .so-orbits, .so-pause { display: none; } }
+
+/* the planner window inside the frame: StudyOrbit's own screen */
+.so-win { background: var(--bg); color: var(--ink); border: 1px solid var(--line); border-radius: var(--r-lg); overflow: hidden; font-size: 14px; }
+.so-win__bar { display: flex; align-items: center; gap: 12px; height: 40px; padding: 0 16px; border-bottom: 1px solid var(--line); color: var(--muted); font-size: 13px; }
+.so-win__bar .dots { display: inline-flex; gap: 6px; }
+.so-win__bar .dots i { width: 10px; height: 10px; border-radius: 50%; background: var(--line); }
+.so-win__body { display: grid; grid-template-columns: 172px 1fr; min-height: 520px; }
+.so-side { display: grid; align-content: start; gap: 2px; padding: 16px 12px; border-right: 1px solid var(--line); background: var(--surface); }
+.so-side span { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: var(--r-sm); color: var(--muted); font-size: 13px; }
+.so-side span i { width: 8px; height: 8px; border-radius: 2px; background: currentColor; opacity: .5; }
+.so-side span.is-on { background: var(--bg); color: var(--ink); font-weight: 500; }
+.so-main { padding: 20px 48px 20px 24px; }
+.so-head { display: flex; justify-content: space-between; align-items: start; gap: 16px; }
+.so-head .so-title { margin: 0; font: 500 18px/1.3 var(--font-display); letter-spacing: -0.01em; }
+.so-head small { display: block; margin-top: 4px; color: var(--muted); font-size: 13px; }
+.so-btn { flex: none; padding: 8px 14px; border-radius: var(--r-btn); background: var(--action); color: var(--action-ink); font-size: 13px; font-weight: 500; }
+.so-steps { list-style: none; margin: 20px 0 0; padding: 0; display: grid; }
+.so-steps li { display: grid; grid-template-columns: 52px 1fr auto; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); }
+.so-steps time { color: var(--muted); font: 400 13px/1 var(--font-mono); }
+.so-steps b { display: block; font-weight: 500; }
+.so-steps small { display: block; margin-top: 2px; color: var(--muted); font-size: 13px; }
+.so-chip { padding: 4px 10px; border-radius: 999px; background: var(--surface); color: var(--ink); font-size: 12.5px; font-weight: 500; white-space: nowrap; }
+.so-chip--focus { background: var(--accent); color: var(--accent-ink); }
+@media (max-width: 639px) {
+  .so-win__body { grid-template-columns: 1fr; }
+  .so-side { display: none; }
+  .so-main { padding: 16px; }
+  .so-head .so-btn { display: none; }
+  /* the frame is short here: two whole rows, never a row cut through its text */
+  .so-steps li:nth-child(n + 3) { display: none; }
+}

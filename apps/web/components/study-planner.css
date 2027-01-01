@@ -1,0 +1,146 @@
+/* Plan a study day (StudyDayPlanner.tsx, StudyDayPlanBuilder.tsx). Tokens,
+   buttons and the dark page come from orbit/so-app.css. */
+
+.so-plan { padding: 32px 32px 4px; }
+
+/* the planet line: one planet per step, a line through them all */
+.so-steps { position: relative; list-style: none; margin: 0; padding: 0; }
+/* each step draws its own stretch of line: down past its answer, and up across
+   the gap to the step before, so a new step and its line fade in together */
+.so-step::before, .so-step + .so-step::after { content: ""; position: absolute; left: 19px; width: 2px; background: var(--line-2); }
+.so-step::before { top: 24px; bottom: 36px; }
+.so-step + .so-step::after { top: -36px; height: 48px; }
+.so-step { position: relative; display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 20px; padding-bottom: 36px; }
+.so-planet {
+  position: relative; z-index: 1; justify-self: center; width: 14px; height: 14px; margin-top: 11px; border-radius: 50%;
+  background: var(--surface); box-shadow: inset 0 0 0 2px #8f8f8f;
+  transition: background-color 200ms ease, box-shadow 200ms ease;
+}
+/* planets differ in size, like a solar system drawn in a row */
+.so-step:nth-child(1) .so-planet { width: 20px; height: 20px; margin-top: 8px; }
+.so-step:nth-child(3) .so-planet { width: 16px; height: 16px; margin-top: 10px; }
+.so-step:nth-child(4) .so-planet { width: 12px; height: 12px; margin-top: 12px; }
+.so-step:nth-child(5) .so-planet { width: 18px; height: 18px; margin-top: 9px; }
+.so-step:nth-child(7) .so-planet { width: 16px; height: 16px; margin-top: 10px; }
+.so-step[data-done] .so-planet { background: var(--accent); box-shadow: none; }
+.so-step[data-current] .so-planet { background: var(--accent); box-shadow: 0 0 0 7px rgba(218, 250, 156, 0.16); }
+/* each new step extends the line as it appears */
+.so-step { animation: so-step-in 600ms var(--ease-out) both; }
+@keyframes so-step-in { from { opacity: 0; transform: translateY(6px); } }
+@media (prefers-reduced-motion: reduce) { .so-step { animation-name: so-step-fade; } @keyframes so-step-fade { from { opacity: 0; } } }
+.so-step__title:focus { outline: none; }
+.so-answer { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; }
+
+.so-step__title { font: 400 26px/1.15 var(--font-display); letter-spacing: -0.02em; }
+.so-step__title span { margin-left: 8px; font: 400 14px var(--font-text); letter-spacing: 0; color: var(--muted); }
+.so-step__body { min-width: 0; }
+.so-step__form { max-width: 720px; }
+.so-app .so-hint { margin-top: 10px; color: var(--muted); font-size: 13px; }
+.so-app .so-summary { margin-top: 4px; color: var(--muted); }
+
+.so-fields { display: grid; gap: 12px; margin-top: 14px; }
+@media (min-width: 640px) { .so-fields { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.so-field { display: block; color: var(--muted); font-size: 13px; }
+
+/* segmented choices: duration, meal type */
+.so-seg { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; margin-top: 14px; padding: 4px; border: 1px solid var(--line); border-radius: 14px; background: var(--bg); }
+.so-seg--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.so-seg button { height: 42px; border: 0; border-radius: 10px; background: none; color: var(--muted); font: 500 14px var(--font-text); cursor: pointer; transition: background-color 150ms ease, color 150ms ease; }
+.so-seg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
+@media (hover: hover) and (pointer: fine) { .so-seg button[aria-pressed="false"]:hover { color: var(--ink); } }
+.so-custom { display: flex; flex-wrap: wrap; align-items: end; gap: 8px 16px; margin-top: 12px; }
+.so-custom .so-field { width: 180px; }
+.so-fit { padding-bottom: 14px; font: 400 13px var(--font-mono); color: var(--muted); }
+.so-fit--over { color: var(--danger); }
+
+.so-loc { display: flex; align-items: center; gap: 12px; width: 100%; height: 52px; margin-top: 14px; padding: 0 16px; border: 1px dashed var(--line-2); border-radius: 14px; background: none; color: var(--ink); font: 500 15px var(--font-text); cursor: pointer; }
+.so-loc svg { flex: none; width: 20px; height: 20px; fill: none; stroke: var(--accent); stroke-width: 1.8; }
+.so-loc:disabled { cursor: wait; opacity: 0.6; }
+.so-loc-set { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-top: 14px; padding: 12px 16px; border: 1px solid var(--line-2); border-radius: 14px; }
+.so-loc-set b { display: block; font-weight: 500; }
+.so-loc-set small { font: 400 12px var(--font-mono); color: var(--muted); }
+
+.so-toggle { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 14px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 14px; cursor: pointer; }
+.so-toggle input { position: absolute; opacity: 0; pointer-events: none; }
+.so-switch { position: relative; flex: none; width: 44px; height: 26px; border-radius: 13px; background: var(--line-2); transition: background-color 150ms ease; }
+.so-switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; transition: transform 200ms var(--ease-out); }
+.so-toggle input:checked + .so-switch { background: var(--accent); }
+.so-toggle input:checked + .so-switch::after { transform: translateX(18px); background: var(--accent-ink); }
+.so-toggle input:focus-visible + .so-switch { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+.so-plan .so-alert, .so-plan .so-note { margin: 0 0 16px 60px; }
+
+/* places: study spots and meal spots */
+.so-places { display: grid; gap: 8px; margin-top: 14px; max-width: 720px; }
+.so-place { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--bg); cursor: pointer; transition: border-color 150ms ease; }
+.so-place:has(input:checked) { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+@media (hover: hover) and (pointer: fine) { .so-place:hover { border-color: var(--line-2); } }
+.so-place__pick { display: flex; flex: 1; align-items: center; gap: 12px; min-width: 0; cursor: pointer; }
+.so-place input { flex: none; width: 18px; height: 18px; margin: 0; accent-color: #dafa9c; }
+.so-place__icon { display: grid; flex: none; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: var(--raise); color: var(--accent); }
+.so-place__text { min-width: 0; flex: 1; }
+.so-place__text b { font-weight: 500; }
+.so-place__text small { display: block; color: var(--muted); font-size: 13px; }
+.so-place__text small + small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }
+.so-place__map { flex: none; padding: 6px 8px; border-radius: 8px; color: var(--muted); font-size: 12px; font-weight: 500; }
+@media (hover: hover) and (pointer: fine) { .so-place__map:hover { color: var(--ink); } }
+/* a pick step: the list, and beside it the selected place on a map */
+.so-pick { display: grid; gap: 16px; align-items: start; margin-top: 14px; }
+.so-pick .so-places { margin-top: 0; max-width: none; }
+.so-pick__aside { display: grid; gap: 16px; justify-items: center; }
+@media (min-width: 1100px) {
+  .so-pick { grid-template-columns: minmax(0, 1fr) minmax(300px, 400px); }
+  .so-pick__aside { position: sticky; top: 24px; }
+}
+.so-map { display: block; width: 100%; aspect-ratio: 4 / 3; border: 1px solid var(--line-2); border-radius: 14px; background: var(--raise); }
+.so-place__num { font: 500 13px var(--font-mono); color: var(--ink); }
+
+/* the orbit: orbs drift gently and open their details on click (DistanceOrbit.tsx) */
+.so-orbit-map { display: block; width: 100%; max-width: 400px; height: auto; }
+.so-orb { animation: so-orb-drift 4s ease-in-out infinite; }
+@keyframes so-orb-drift { 0%, 100% { transform: translateY(-3px); } 50% { transform: translateY(3px); } }
+.so-orb__hit { cursor: pointer; transform-box: fill-box; transform-origin: center; transition: transform 160ms var(--ease-out); }
+@media (hover: hover) and (pointer: fine) { .so-orb__hit:hover { transform: scale(1.15); } }
+.so-orb__hit:active { transform: scale(0.95); }
+.so-orb__hit:focus { outline: none; }
+.so-orb__focus { fill: none; stroke: var(--accent); stroke-width: 2; opacity: 0; }
+.so-orb__hit:focus-visible .so-orb__focus { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .so-orb { animation: none; } }
+
+.so-orb-card { display: grid; gap: 12px; width: 100%; max-width: 400px; padding: 14px; border: 1px solid var(--line-2); border-radius: 16px; background: var(--bg); animation: so-step-in 320ms var(--ease-out) both; }
+.so-orb-card__head { display: flex; align-items: start; justify-content: space-between; gap: 12px; }
+.so-orb-card__head b { display: block; font-weight: 500; }
+.so-orb-card__head small { display: block; color: var(--muted); font-size: 13px; }
+
+/* the saved day */
+.so-day { display: grid; gap: 8px; margin-top: 14px; max-width: 720px; list-style: none; padding: 0; }
+.so-day li { display: grid; grid-template-columns: 128px minmax(0, 1fr); gap: 14px; padding: 12px 0; border-top: 1px solid var(--line); }
+.so-day time { font: 400 13px var(--font-mono); color: var(--muted); }
+.so-day b { display: block; font-weight: 500; }
+.so-day small { display: block; color: var(--muted); font-size: 13px; }
+.so-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+
+@media (max-width: 639px) {
+  .so-plan { padding: 22px 18px 4px; }
+  .so-step { grid-template-columns: 28px minmax(0, 1fr); gap: 12px; }
+  .so-step::before, .so-step + .so-step::after { left: 13px; }
+  .so-plan .so-alert, .so-plan .so-note { margin-left: 40px; }
+  .so-step__title { font-size: 22px; }
+  .so-day li { grid-template-columns: 1fr; gap: 2px; }
+}
+
+/* after "Save my day": the page cuts to a lime star at the centre, which Home
+   (home-dashboard.css, .so-comet) picks up at the same spot and size */
+.so-launch {
+  position: fixed; inset: 0; z-index: 100; background: #0f0f0f; color: #a1a1a1;
+  animation: so-launch-in 220ms ease-out both;
+}
+.so-launch__star {
+  position: absolute; left: 50%; top: 50%; width: 44px; height: 44px; margin: -22px 0 0 -22px;
+  fill: #dafa9c; filter: drop-shadow(0 0 12px rgba(218, 250, 156, 0.55));
+  animation: so-launch-star 520ms cubic-bezier(0.23, 1, 0.32, 1) 80ms both;
+}
+.so-launch p { position: absolute; left: 0; right: 0; top: calc(50% + 44px); margin: 0; text-align: center; font: 400 13px "DM Mono", ui-monospace, monospace; }
+@keyframes so-launch-in { from { opacity: 0; } }
+@keyframes so-launch-star { from { opacity: 0; transform: scale(0.4) rotate(-90deg); } }
+@media (prefers-reduced-motion: reduce) { .so-launch__star { animation-name: so-launch-in; } }
